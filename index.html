@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>るみなす・あくあ | おしゃべり育成モデル</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;900&display=swap');
+        
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: #fdf2f8;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .tank-gradient {
+            background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 50%, #fdf2f8 100%);
+        }
+
+        #char-container {
+            position: absolute;
+            left: 50%;
+            top: 55%;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            z-index: 10;
+            width: 220px;
+            height: 220px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .charging-vibration {
+            animation: softVibrate 0.2s linear infinite;
+        }
+        @keyframes softVibrate {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            25% { transform: translate(-49.5%, -50%) rotate(0.5deg); }
+            50% { transform: translate(-50%, -50.5%) rotate(0deg); }
+            75% { transform: translate(-50.5%, -50%) rotate(-0.5deg); }
+            100% { transform: translate(-50%, -50%) rotate(0deg); }
+        }
+
+        .energy-sparkle {
+            position: absolute;
+            pointer-events: none;
+            animation: sparkleFlow 1.2s ease-out forwards;
+            z-index: 50;
+        }
+
+        @keyframes sparkleFlow {
+            0% { opacity: 0; transform: scale(0.3) translate(0, 0); }
+            20% { opacity: 0.8; transform: scale(1) translate(0, -10px); }
+            100% { opacity: 0; transform: scale(0.5) translate(var(--tw-translate-x), -120px); }
+        }
+
+        .jelly-sway {
+            animation: jellyPuka 5s ease-in-out infinite;
+        }
+        @keyframes jellyPuka {
+            0%, 100% { transform: scale(1) translateY(0); }
+            50% { transform: scale(1.03) translateY(-15px); }
+        }
+
+        .dolphin-active {
+            animation: dolphinSwim 3s ease-in-out infinite alternate;
+        }
+        @keyframes dolphinSwim {
+            0% { transform: rotate(-3deg) translateY(0); }
+            100% { transform: rotate(3deg) translateY(-8px); }
+        }
+
+        .kawaii-card {
+            box-shadow: 0 12px 30px -10px rgba(244, 114, 182, 0.3);
+        }
+
+        #bar {
+            transition: width 0.1s linear;
+        }
+    </style>
+</head>
+<body class="text-slate-700">
+
+    <div class="max-w-md mx-auto h-screen flex flex-col p-6 space-y-4">
+        
+        <!-- Header -->
+        <div class="text-center">
+            <h1 class="text-3xl font-black text-pink-400 drop-shadow-sm">るみなす・あくあ</h1>
+            <div class="flex justify-center items-center gap-2 mt-1">
+                <span class="bg-gradient-to-r from-cyan-400 to-pink-400 text-white text-[10px] px-3 py-1 rounded-full font-bold shadow-md">
+                    BOND Lv. <span id="lv-text">1</span>
+                </span>
+                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Random Voice Mode</p>
+            </div>
+        </div>
+
+        <!-- Main Aquarium -->
+        <div class="relative flex-1">
+            <div id="tank" class="w-full h-full tank-gradient rounded-[3.5rem] border-[10px] border-white shadow-2xl relative overflow-hidden">
+                
+                <!-- Background Decoration -->
+                <div class="absolute inset-0 opacity-20 pointer-events-none">
+                    <div class="absolute top-20 left-10 text-4xl animate-pulse">✨</div>
+                    <div class="absolute bottom-20 right-10 text-4xl animate-bounce">🫧</div>
+                </div>
+
+                <!-- Fixed Character -->
+                <div id="char-container" 
+                     onmousedown="window.startCharge()" 
+                     onmouseup="window.stopCharge()" 
+                     onmouseleave="window.stopCharge()" 
+                     ontouchstart="window.startCharge()" 
+                     ontouchend="window.stopCharge()">
+                    <div id="char-visual" class="w-full h-full flex items-center justify-center">
+                        <!-- SVG injected here -->
+                    </div>
+                </div>
+
+                <!-- Overlay UI -->
+                <div class="absolute top-8 left-8 right-8 pointer-events-none">
+                    <div class="bg-white/90 backdrop-blur-md px-5 py-4 rounded-[2rem] shadow-lg border border-pink-100 flex justify-between items-center">
+                        <div class="flex flex-col">
+                            <p class="text-[10px] text-pink-400 font-black tracking-tighter">LOVE ENERGY</p>
+                            <div class="flex items-baseline gap-1">
+                                <span id="energy-now" class="text-3xl font-black text-slate-700 leading-none">0</span>
+                                <span class="text-xs text-slate-400 font-bold">/ <span id="energy-max">100</span></span>
+                            </div>
+                        </div>
+                        <div class="h-12 w-12 bg-pink-50 rounded-full flex items-center justify-center border border-pink-100 relative overflow-hidden">
+                             <div id="status-bg" class="absolute inset-0 bg-pink-200 translate-y-full transition-transform duration-500"></div>
+                             <span id="status-emoji" class="text-2xl relative z-10">💤</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interaction Hint -->
+                <div id="touch-hint" class="absolute bottom-12 left-1/2 -translate-x-1/2 bg-white/80 backdrop-blur-sm text-pink-500 text-[11px] font-black px-6 py-2 rounded-full opacity-0 transition-opacity duration-300 border border-pink-200 shadow-sm">
+                    ランダムにお喋り中... 💖
+                </div>
+            </div>
+        </div>
+
+        <!-- Growth Bar -->
+        <div class="w-full bg-white rounded-full h-6 p-1.5 shadow-inner border-2 border-pink-50 relative overflow-hidden">
+            <div id="bar" class="h-full bg-gradient-to-r from-cyan-300 via-pink-300 to-indigo-300 rounded-full w-0 shadow-sm"></div>
+        </div>
+
+        <!-- Dialogue Box -->
+        <div class="bg-white p-5 rounded-[2.5rem] kawaii-card border border-pink-50 relative min-h-[100px] flex items-center justify-center">
+            <div class="absolute -top-3 left-10 bg-pink-400 text-white text-[10px] px-4 py-1 rounded-full font-black shadow-sm">MESSAGE</div>
+            <p id="speech" class="text-sm font-bold text-slate-600 leading-relaxed italic text-center px-4 transition-all duration-300">
+                「真ん中にいるキャラをなでなでしてね✨」
+            </p>
+        </div>
+
+        <!-- Evolution Button -->
+        <button id="evo-btn" disabled onclick="window.evolve()" class="w-full py-5 rounded-[2.5rem] bg-slate-200 text-slate-400 font-black text-xl transition-all shadow-lg active:scale-95 disabled:opacity-50 border-b-4 border-slate-300">
+            エネルギーをためてね 🍬
+        </button>
+
+    </div>
+
+    <script>
+        const graphics = {
+            jelly: `
+                <div class="jelly-sway flex flex-col items-center" id="char-main">
+                    <svg width="160" height="160" viewBox="0 0 200 200">
+                        <path d="M40 100C40 60 70 30 100 30C130 30 160 60 160 100C160 115 140 125 100 125C60 125 40 115 40 100Z" fill="url(#gradJelly)" />
+                        <circle cx="75" cy="100" r="12" fill="#ffb6c1" opacity="0.6" />
+                        <circle cx="125" cy="100" r="12" fill="#ffb6c1" opacity="0.6" />
+                        <circle cx="85" cy="85" r="6" fill="#475569" />
+                        <circle cx="115" cy="85" r="6" fill="#475569" />
+                        <path d="M75 125 Q80 160 75 185M100 125 Q105 170 100 195M125 125 Q130 160 125 185" stroke="#f472b6" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.4" />
+                        <defs>
+                            <linearGradient id="gradJelly" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#7dd3fc;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#f472b6;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <p class="text-pink-400 font-black text-[12px] mt-1 bg-white/60 px-4 py-1 rounded-full shadow-sm">くらげちゃん</p>
+                </div>
+            `,
+            dolphin: `
+                <div class="dolphin-active flex flex-col items-center" id="char-main">
+                    <svg width="190" height="130" viewBox="0 0 240 150">
+                        <path d="M30 100 C30 60 80 40 140 40 C200 40 230 70 230 90 L200 100 L220 120 C180 130 140 115 140 115 C100 115 30 100 30 100Z" fill="#7dd3fc" />
+                        <path d="M125 45 L140 15 L160 45 Z" fill="#38bdf8" />
+                        <circle cx="85" cy="90" r="14" fill="#ffb6c1" opacity="0.6" />
+                        <circle cx="70" cy="75" r="8" fill="#1e293b" />
+                        <circle cx="73" cy="71" r="3" fill="white" />
+                        <path d="M60 90 Q70 100 80 90" stroke="#1e293b" stroke-width="2" fill="none" stroke-linecap="round" />
+                    </svg>
+                    <p class="text-cyan-500 font-black text-[12px] mt-1 bg-white/60 px-4 py-1 rounded-full shadow-sm">いるかくん</p>
+                </div>
+            `
+        };
+
+        const voices = {
+            jelly: [
+                "「ふふふ、ゆっくりなでてくれてありがとう🍬」",
+                "「ふわふわ〜。海の中はとっても静かだよ…✨」",
+                "「あ！今、ハートが見えた気がするっ💖」",
+                "「のんびりするのが一番の幸せなの…💤」",
+                "「あなたの手、とってもあったかいね🍬」"
+            ],
+            dolphin: [
+                "「えへへ！今日も一緒にあそぼう！✨」",
+                "「わあ！なでなでされると元気が出るよ！🐬」",
+                "「もっと高くジャンプしちゃおうかな！🎵」",
+                "「君のこと、だーいすきだよ！✨」",
+                "「次はどこへ泳いでいこうか？冒険だ！🐬」"
+            ]
+        };
+
+        // State
+        let energy = 0;
+        let maxEnergy = 100; 
+        let lv = 1;
+        let charType = 'jelly';
+        let isCharging = false;
+        let chargeTimer = null;
+
+        function init() {
+            render();
+        }
+
+        function render() {
+            document.getElementById('char-visual').innerHTML = graphics[charType];
+            // 初期メッセージ
+            document.getElementById('speech').innerText = (charType === 'jelly') ? "「なでなでしてっ🍬」" : "「あそぼうよ！✨」";
+            document.getElementById('lv-text').innerText = lv;
+            document.getElementById('energy-max').innerText = maxEnergy;
+            updateUI();
+        }
+
+        function pickRandomVoice() {
+            const list = voices[charType];
+            const randomMsg = list[Math.floor(Math.random() * list.length)];
+            const speechEl = document.getElementById('speech');
+            
+            // アニメーション効果のために一度透明にする
+            speechEl.style.opacity = 0;
+            setTimeout(() => {
+                speechEl.innerText = randomMsg;
+                speechEl.style.opacity = 1;
+            }, 100);
+        }
+
+        window.startCharge = function() {
+            if (isCharging || energy >= maxEnergy) return;
+            isCharging = true;
+            
+            // タップ（なでなで開始）時にセリフを変更
+            pickRandomVoice();
+
+            document.getElementById('touch-hint').style.opacity = '1';
+            document.getElementById('status-emoji').innerText = '💖';
+            
+            const charContainer = document.getElementById('char-container');
+            if(charContainer) charContainer.classList.add('charging-vibration');
+
+            // 15秒で満タンにする計算
+            const increment = maxEnergy / 150;
+
+            chargeTimer = setInterval(() => {
+                if (energy < maxEnergy) {
+                    energy += increment;
+                    if (energy > maxEnergy) energy = maxEnergy;
+                    updateUI();
+                    if (Math.random() > 0.7) createSparkle();
+                } else {
+                    window.stopCharge();
+                }
+            }, 100);
+        };
+
+        window.stopCharge = function() {
+            isCharging = false;
+            clearInterval(chargeTimer);
+            document.getElementById('touch-hint').style.opacity = '0';
+            document.getElementById('status-emoji').innerText = (energy >= maxEnergy) ? '✨' : '💤';
+            
+            const charContainer = document.getElementById('char-container');
+            if(charContainer) charContainer.classList.remove('charging-vibration');
+        };
+
+        function createSparkle() {
+            const tank = document.getElementById('tank');
+            const sparkle = document.createElement('div');
+            sparkle.innerText = Math.random() > 0.5 ? '✨' : '💖';
+            sparkle.className = 'energy-sparkle text-3xl';
+            
+            const offsetX = (Math.random() * 140 - 70);
+            const offsetY = (Math.random() * 100 - 50);
+            
+            sparkle.style.left = `calc(50% + ${offsetX}px)`;
+            sparkle.style.top = `calc(55% + ${offsetY}px)`;
+            sparkle.style.setProperty('--tw-translate-x', `${(Math.random() * 60 - 30)}px`);
+            
+            tank.appendChild(sparkle);
+            setTimeout(() => sparkle.remove(), 1200);
+        }
+
+        function updateUI() {
+            const displayEnergy = Math.floor(energy);
+            document.getElementById('energy-now').innerText = displayEnergy;
+            
+            const percent = (energy / maxEnergy) * 100;
+            document.getElementById('bar').style.width = `${percent}%`;
+            document.getElementById('status-bg').style.transform = `translateY(${100 - percent}%)`;
+            
+            const btn = document.getElementById('evo-btn');
+            if (energy >= maxEnergy) {
+                btn.disabled = false;
+                btn.innerText = "なかまをよぶ！✨";
+                btn.className = "w-full py-5 rounded-[2.5rem] bg-gradient-to-r from-cyan-400 to-pink-400 text-white font-black text-xl shadow-xl animate-bounce border-b-4 border-pink-600";
+                document.getElementById('status-emoji').innerText = '✨';
+            } else {
+                btn.disabled = true;
+                btn.innerText = "なでなでしてためてね 🍬";
+                btn.className = "w-full py-5 rounded-[2.5rem] bg-slate-200 text-slate-400 font-black text-xl border-b-4 border-slate-300";
+            }
+        }
+
+        window.evolve = function() {
+            lv++;
+            energy = 0; 
+            maxEnergy += 50; 
+            charType = (charType === 'jelly' ? 'dolphin' : 'jelly');
+            
+            render();
+            
+            const tank = document.getElementById('tank');
+            tank.style.filter = 'brightness(1.5)';
+            setTimeout(() => tank.style.filter = 'none', 300);
+        };
+
+        window.onload = init;
+    </script>
+</body>
+</html>
